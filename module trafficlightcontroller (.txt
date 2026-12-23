@@ -1,77 +1,33 @@
-module trafficlightcontroller (
-input clk,
-input reset,
-output reg [2:0] light,
-output reg RED,
-output reg YELLOW,
-output reg GREEN
+
+module traffic_4way (
+    input clk, reset,
+    output reg [2:0] north, east, south, west
 );
-parameter REDSTATE = 3’b001;
-parameter GREENSTATE = 3’b100;
-parameter YELLOWSTATE = 3’b010;
-reg [2:0] state;
-reg [7:0] count; // 8-bit counter for timing
-always @(posedge clk or posedge reset) begin
-if (reset) begin
-state ¡= REDSTATE;
-count ¡= 0;
-end else begin
-count ¡= count + 1;
-case (state)
-REDSTATE: begin
-if (count ¿= 50) begin
-state ¡= GREENSTATE;
-count ¡= 0;
-end
-end
-GREENSTATE: begin
-if (count ¿= 30) begin
-state ¡= YELLOWSTATE;
-count ¡= 0;
-end
-end
-YELLOWSTATE: begin
-if (count ¿= 10) begin
-state ¡= REDSTATE;
-count ¡= 0;
-end
-end
-default: begin
-state ¡= REDSTATE;
-count ¡= 0;
-end
-endcase
-end
-end
-always @(posedge clk) begin
-(d)display(”Time: (p)0t — State: (p)b — Count: (p)d”, (d)time, state, count);
-end
-always @(*) begin
-case (state)
-REDSTATE: begin
-light = REDSTATE;
-RED=1;
-YELLOW=0;
-GREEN=0;
-end
-GREENSTATE: begin
-light = GREENSTATE;
-RED=0;
-YELLOW=0;
-GREEN=1;
-end
-YELLOWSTATE: begin
-light = YELLOWSTATE;
-RED=0;
-YELLOW=1;
-GREEN=0;
-end
-default: begin
-light = 3’b000;
-RED=0;
-YELLOW=0;
-GREEN=0;
-end
-endcase
-end
+    localparam RED = 3'b001, YELLOW = 3'b010, GREEN = 3'b100;
+    localparam GREEN_TIME = 30, YELLOW_TIME = 10;
+
+    reg [1:0] dir;      // 0=N, 1=E, 2=S, 3=W
+    reg yellow_phase;   // 0=green, 1=yellow
+    reg [7:0] count;
+
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            dir <= 0; yellow_phase <= 0; count <= 0;
+        end else if (!yellow_phase && count == GREEN_TIME-1) begin
+            yellow_phase <= 1; count <= 0;
+        end else if (yellow_phase && count == YELLOW_TIME-1) begin
+            yellow_phase <= 0; dir <= dir + 1; count <= 0;
+        end else
+            count <= count + 1;
+    end
+
+    always @(*) begin
+        north = RED; east = RED; south = RED; west = RED;
+        case (dir)
+            2'd0: north = yellow_phase ? YELLOW : GREEN;
+            2'd1: east  = yellow_phase ? YELLOW : GREEN;
+            2'd2: south = yellow_phase ? YELLOW : GREEN;
+            2'd3: west  = yellow_phase ? YELLOW : GREEN;
+        endcase
+    end
 endmodule
